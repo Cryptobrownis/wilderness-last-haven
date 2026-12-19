@@ -1,0 +1,1185 @@
+wilderness-last-haven/
+│
+├── index.html
+└── README.md
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#17231b">
+<title>Wilderness: Last Haven</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #17231b;
+    color: white;
+    font-family: Arial, sans-serif;
+    touch-action: none;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+.panel {
+    background: rgba(15, 25, 19, .9);
+    border: 1px solid #82906c;
+    border-radius: 8px;
+    padding: 9px;
+}
+
+#hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#stats {
+    width: min(420px, 72%);
+    font-size: 11px;
+}
+
+.stat {
+    margin-bottom: 5px;
+}
+
+.bar {
+    height: 6px;
+    background: #26352b;
+    margin-top: 3px;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    width: 100%;
+    background: #83ad70;
+}
+
+#region {
+    text-align: right;
+    font-size: 12px;
+    min-width: 110px;
+}
+
+#regionName {
+    color: #f1d89a;
+    font-weight: bold;
+}
+
+#inventory {
+    position: fixed;
+    top: 105px;
+    left: 10px;
+    z-index: 5;
+    font-size: 11px;
+    line-height: 1.7;
+    pointer-events: none;
+}
+
+#joystick {
+    position: fixed;
+    bottom: 25px;
+    left: 20px;
+    width: 145px;
+    height: 145px;
+    border-radius: 50%;
+    background: #ffffff22;
+    border: 2px solid #ffffff88;
+    z-index: 10;
+    touch-action: none;
+}
+
+#knob {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #d4dfc4;
+    border: 2px solid white;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#buttons {
+    position: fixed;
+    right: 12px;
+    bottom: 25px;
+    display: grid;
+    grid-template-columns: repeat(2, 82px);
+    gap: 7px;
+    z-index: 10;
+}
+
+button {
+    border: 1px solid #9da77c;
+    border-radius: 8px;
+    background: #293d30;
+    color: white;
+    font-weight: bold;
+    padding: 12px 5px;
+    min-height: 45px;
+    font-size: 11px;
+    touch-action: manipulation;
+}
+
+button:active {
+    background: #627b50;
+}
+
+#message {
+    position: fixed;
+    top: 23%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #142119;
+    border: 1px solid #9da77c;
+    border-radius: 8px;
+    padding: 10px 15px;
+    z-index: 20;
+    display: none;
+    font-size: 13px;
+}
+
+#inventoryPanel {
+    display: none;
+    position: fixed;
+    z-index: 30;
+    width: 90%;
+    max-width: 400px;
+    max-height: 75%;
+    overflow: auto;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #142119;
+    border: 2px solid #9da77c;
+    padding: 15px;
+    border-radius: 12px;
+}
+
+#inventoryPanel.open {
+    display: block;
+}
+
+#inventoryPanel h2 {
+    margin-bottom: 12px;
+    color: #f1d89a;
+}
+
+.item {
+    background: #293d30;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 5px;
+}
+
+@media(max-width:500px) {
+    #stats { font-size: 9px; }
+    #region { font-size: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+    <div id="stats" class="panel">
+        <div class="stat">
+            ❤️ HP: <span id="hp">100</span>
+            <div class="bar"><div class="fill" id="hpBar"></div></div>
+        </div>
+
+        <div class="stat">
+            🍖 LAPAR: <span id="hunger">100</span>
+            <div class="bar"><div class="fill" id="hungerBar"></div></div>
+        </div>
+
+        <div class="stat">
+            💧 HAUS: <span id="thirst">100</span>
+            <div class="bar"><div class="fill" id="thirstBar"></div></div>
+        </div>
+
+        <div class="stat">
+            ⚡ STAMINA: <span id="stamina">100</span>
+            <div class="bar"><div class="fill" id="staminaBar"></div></div>
+        </div>
+
+        <div class="stat">
+            🌡 SUHU: <span id="temperature">37.0</span>°C
+        </div>
+    </div>
+
+    <div id="region" class="panel">
+        <div id="regionName">Greenwood Forest</div>
+        <div id="clock">08:00 PAGI</div>
+    </div>
+</div>
+
+<div id="inventory" class="panel">
+    🪵 Kayu: <span id="wood">0</span><br>
+    🪨 Batu: <span id="stone">0</span><br>
+    🌿 Serat: <span id="fiber">0</span><br>
+    🍓 Berry: <span id="berries">0</span><br>
+    💧 Air: <span id="water">0</span>
+</div>
+
+<div id="joystick">
+    <div id="knob"></div>
+</div>
+
+<div id="buttons">
+    <button onclick="gather()">AMBIL</button>
+    <button id="sprintButton">LARI</button>
+    <button onclick="eat()">MAKAN</button>
+    <button onclick="drink()">MINUM</button>
+    <button onclick="openInventory()">TAS</button>
+    <button onclick="saveGame()">SIMPAN</button>
+    <button onclick="loadGame()">MUAT</button>
+</div>
+
+<div id="message"></div>
+
+<div id="inventoryPanel">
+    <button onclick="closeInventory()">TUTUP</button>
+    <h2>🎒 INVENTORY</h2>
+    <div id="inventoryContent"></div>
+</div>
+
+<script>
+
+"use strict";
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let screenWidth, screenHeight;
+
+function resize() {
+    screenWidth = innerWidth;
+    screenHeight = innerHeight;
+
+    canvas.width = screenWidth * devicePixelRatio;
+    canvas.height = screenHeight * devicePixelRatio;
+
+    ctx.setTransform(
+        devicePixelRatio, 0, 0,
+        devicePixelRatio, 0, 0
+    );
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+const WORLD_WIDTH = 3200;
+const WORLD_HEIGHT = 2400;
+const REGION_SIZE = 1600;
+
+const player = {
+    x: 420,
+    y: 420,
+    speed: 150,
+
+    health: 100,
+    hunger: 100,
+    thirst: 100,
+    stamina: 100,
+    temperature: 37,
+
+    facingX: 0,
+    facingY: 1,
+
+    walkAnimation: 0,
+
+    inventory: {
+        wood: 0,
+        stone: 0,
+        fiber: 0,
+        berries: 0,
+        water: 0
+    }
+};
+
+const camera = {
+    x: 0,
+    y: 0
+};
+
+const regions = [
+    {
+        name: "Greenwood Forest",
+        x: 0,
+        y: 0,
+        color: "#526d43"
+    },
+    {
+        name: "Abandoned Village",
+        x: 1600,
+        y: 0,
+        color: "#716b54"
+    },
+    {
+        name: "Crystal Cave",
+        x: 0,
+        y: 1200,
+        color: "#454d4a"
+    },
+    {
+        name: "Frozen Highlands",
+        x: 1600,
+        y: 1200,
+        color: "#a6b6b4"
+    }
+];
+
+const river = {
+    x: 1050,
+    y: 420,
+    width: 460,
+    height: 190
+};
+
+let resources = [];
+let decorations = [];
+
+let dayMinutes = 480;
+let gameOver = false;
+
+function random(min, max) {
+    return Math.random() * (max - min) + min;
+}
+
+function getRegion(x, y) {
+    if (y >= 1200 && x >= 1600)
+        return regions[3];
+
+    if (y >= 1200)
+        return regions[2];
+
+    if (x >= 1600)
+        return regions[1];
+
+    return regions[0];
+}
+
+function inRiver(x, y) {
+    return (
+        x >= river.x &&
+        x <= river.x + river.width &&
+        y >= river.y &&
+        y <= river.y + river.height
+    );
+}
+
+function createWorld() {
+
+    resources = [];
+    decorations = [];
+
+    for (let ry = 0; ry < 2; ry++) {
+
+        for (let rx = 0; rx < 2; rx++) {
+
+            for (let i = 0; i < 45; i++) {
+
+                const x = rx * REGION_SIZE + random(70, 1530);
+                const y = ry * REGION_SIZE + random(70, 1530);
+
+                if (inRiver(x, y)) continue;
+
+                let types;
+
+                if (rx === 0 && ry === 0)
+                    types = ["wood", "berries", "fiber"];
+
+                else if (rx === 1 && ry === 0)
+                    types = ["wood", "stone", "fiber"];
+
+                else if (rx === 0 && ry === 1)
+                    types = ["stone", "fiber"];
+
+                else
+                    types = ["stone", "wood"];
+
+                resources.push({
+                    x,
+                    y,
+                    type: types[Math.floor(random(0, types.length))],
+                    amount: Math.floor(random(1, 4)),
+                    active: true
+                });
+            }
+        }
+    }
+
+    for (let i = 0; i < 850; i++) {
+
+        const x = random(20, WORLD_WIDTH - 20);
+        const y = random(20, WORLD_HEIGHT - 20);
+
+        if (inRiver(x, y)) continue;
+
+        decorations.push({ x, y });
+    }
+}
+
+createWorld();
+
+const joystick = document.getElementById("joystick");
+const knob = document.getElementById("knob");
+
+let moveX = 0;
+let moveY = 0;
+
+let joystickActive = false;
+let joystickPointer = null;
+
+function updateJoystick(event) {
+
+    const rect = joystick.getBoundingClientRect();
+
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    let dx = event.clientX - centerX;
+    let dy = event.clientY - centerY;
+
+    const maxDistance = 48;
+    const distance = Math.hypot(dx, dy);
+
+    if (distance > maxDistance) {
+        dx = dx / distance * maxDistance;
+        dy = dy / distance * maxDistance;
+    }
+
+    moveX = dx / maxDistance;
+    moveY = dy / maxDistance;
+
+    knob.style.left = `calc(50% + ${dx}px)`;
+    knob.style.top = `calc(50% + ${dy}px)`;
+}
+
+joystick.addEventListener("pointerdown", event => {
+
+    event.preventDefault();
+
+    joystickActive = true;
+    joystickPointer = event.pointerId;
+
+    joystick.setPointerCapture(event.pointerId);
+
+    updateJoystick(event);
+});
+
+joystick.addEventListener("pointermove", event => {
+
+    if (!joystickActive) return;
+
+    if (event.pointerId !== joystickPointer) return;
+
+    updateJoystick(event);
+});
+
+function releaseJoystick(event) {
+
+    if (event.pointerId !== joystickPointer) return;
+
+    joystickActive = false;
+    joystickPointer = null;
+
+    moveX = 0;
+    moveY = 0;
+
+    knob.style.left = "50%";
+    knob.style.top = "50%";
+}
+
+joystick.addEventListener("pointerup", releaseJoystick);
+joystick.addEventListener("pointercancel", releaseJoystick);
+
+let sprinting = false;
+
+const sprintButton = document.getElementById("sprintButton");
+
+sprintButton.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    sprinting = true;
+    sprintButton.setPointerCapture(e.pointerId);
+});
+
+["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+    sprintButton.addEventListener(type, () => {
+        sprinting = false;
+    });
+});
+
+let keyboard = {};
+
+window.addEventListener("keydown", e => {
+    keyboard[e.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", e => {
+    keyboard[e.key.toLowerCase()] = false;
+});
+
+function movePlayer(dt) {
+
+    let dx = moveX;
+    let dy = moveY;
+
+    if (keyboard["w"] || keyboard["arrowup"]) dy--;
+    if (keyboard["s"] || keyboard["arrowdown"]) dy++;
+
+    if (keyboard["a"] || keyboard["arrowleft"]) dx--;
+    if (keyboard["d"] || keyboard["arrowright"]) dx++;
+
+    const length = Math.hypot(dx, dy);
+
+    if (length > 1) {
+        dx /= length;
+        dy /= length;
+    }
+
+    const running = sprinting && player.stamina > 5 && length > 0.1;
+
+    const speed = player.speed * (running ? 1.55 : 1);
+
+    if (length > 0.08) {
+
+        player.facingX = dx;
+        player.facingY = dy;
+
+        player.walkAnimation += dt * (running ? 15 : 10);
+    }
+
+    const nextX = Math.max(
+        12,
+        Math.min(WORLD_WIDTH - 12, player.x + dx * speed * dt)
+    );
+
+    const nextY = Math.max(
+        12,
+        Math.min(WORLD_HEIGHT - 12, player.y + dy * speed * dt)
+    );
+
+    if (!inRiver(nextX, nextY)) {
+        player.x = nextX;
+        player.y = nextY;
+    } else {
+        if (!inRiver(nextX, player.y)) player.x = nextX;
+        if (!inRiver(player.x, nextY)) player.y = nextY;
+    }
+
+    player.stamina = Math.max(
+        0,
+        Math.min(100, player.stamina + (running ? -13 : 7) * dt)
+    );
+}
+
+function updateSurvival(dt) {
+
+    player.hunger = Math.max(
+        0,
+        player.hunger - 0.055 * dt
+    );
+
+    player.thirst = Math.max(
+        0,
+        player.thirst - 0.085 * dt
+    );
+
+    const region = getRegion(player.x, player.y);
+
+    let targetTemperature = 37;
+
+    if (region.name === "Frozen Highlands")
+        targetTemperature = 34;
+
+    if (region.name === "Crystal Cave")
+        targetTemperature = 35.5;
+
+    const hour = Math.floor(dayMinutes / 60);
+
+    const night = hour >= 19 || hour < 5;
+
+    if (night)
+        targetTemperature -= 1.5;
+
+    player.temperature +=
+        (targetTemperature - player.temperature) *
+        Math.min(1, dt * 0.12);
+
+    if (
+        player.temperature < 35 ||
+        player.temperature > 39
+    ) {
+        player.health -= 0.5 * dt;
+    }
+
+    if (player.hunger <= 0 || player.thirst <= 0) {
+        player.health -= dt;
+    }
+
+    player.health = Math.max(0, player.health);
+
+    if (player.health <= 0 && !gameOver) {
+        gameOver = true;
+        showMessage("Kamu tumbang! Muat save untuk mencoba lagi.");
+    }
+}
+
+function showMessage(text) {
+
+    const element = document.getElementById("message");
+
+    element.textContent = text;
+    element.style.display = "block";
+
+    clearTimeout(element.timer);
+
+    element.timer = setTimeout(() => {
+        element.style.display = "none";
+    }, 2500);
+}
+
+function gather() {
+
+    let nearest = null;
+    let nearestDistance = 58;
+
+    for (const node of resources) {
+
+        if (!node.active) continue;
+
+        const distance = Math.hypot(
+            node.x - player.x,
+            node.y - player.y
+        );
+
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = node;
+        }
+    }
+
+    if (!nearest) {
+        showMessage("Tidak ada sumber daya di dekatmu.");
+        return;
+    }
+
+    nearest.active = false;
+
+    player.inventory[nearest.type] += nearest.amount;
+
+    showMessage(
+        "Mendapatkan " +
+        nearest.type +
+        " x" +
+        nearest.amount
+    );
+
+    updateUI();
+}
+
+function eat() {
+
+    if (player.inventory.berries <= 0) {
+        showMessage("Tidak memiliki berry.");
+        return;
+    }
+
+    player.inventory.berries--;
+
+    player.hunger = Math.min(
+        100,
+        player.hunger + 22
+    );
+
+    showMessage("Berry berhasil dimakan.");
+
+    updateUI();
+}
+
+function drink() {
+
+    if (player.inventory.water > 0) {
+
+        player.inventory.water--;
+
+        player.thirst = Math.min(
+            100,
+            player.thirst + 30
+        );
+
+        showMessage("Air berhasil diminum.");
+
+    } else if (
+        player.x >= river.x - 45 &&
+        player.x <= river.x + river.width + 45 &&
+        player.y >= river.y - 45 &&
+        player.y <= river.y + river.height + 45
+    ) {
+
+        player.thirst = Math.min(
+            100,
+            player.thirst + 20
+        );
+
+        showMessage("Minum air sungai. Air belum dimurnikan.");
+
+    } else {
+
+        showMessage("Kamu membutuhkan air.");
+    }
+
+    updateUI();
+}
+
+function updateUI() {
+
+    const p = player;
+    const inv = p.inventory;
+
+    const values = {
+        hp: p.health,
+        hunger: p.hunger,
+        thirst: p.thirst,
+        stamina: p.stamina
+    };
+
+    for (const [key, value] of Object.entries(values)) {
+
+        document.getElementById(key).textContent =
+            Math.ceil(value);
+
+        document.getElementById(key + "Bar").style.width =
+            Math.max(0, Math.min(100, value)) + "%";
+    }
+
+    document.getElementById("temperature").textContent =
+        p.temperature.toFixed(1);
+
+    for (const key of Object.keys(inv)) {
+
+        document.getElementById(key).textContent =
+            inv[key];
+    }
+
+    const content = document.getElementById("inventoryContent");
+
+    content.innerHTML = `
+        <div class="item">🪵 Kayu: ${inv.wood}</div>
+        <div class="item">🪨 Batu: ${inv.stone}</div>
+        <div class="item">🌿 Serat: ${inv.fiber}</div>
+        <div class="item">🍓 Berry: ${inv.berries}</div>
+        <div class="item">💧 Air: ${inv.water}</div>
+    `;
+}
+
+function openInventory() {
+    document
+        .getElementById("inventoryPanel")
+        .classList.add("open");
+}
+
+function closeInventory() {
+    document
+        .getElementById("inventoryPanel")
+        .classList.remove("open");
+}
+
+function drawGround() {
+
+    for (const region of regions) {
+
+        ctx.fillStyle = region.color;
+
+        ctx.fillRect(
+            region.x,
+            region.y,
+            REGION_SIZE,
+            REGION_SIZE
+        );
+
+        for (
+            let y = region.y;
+            y < region.y + REGION_SIZE;
+            y += 32
+        ) {
+
+            for (
+                let x = region.x;
+                x < region.x + REGION_SIZE;
+                x += 32
+            ) {
+
+                const value = (x * 17 + y * 31) % 13;
+
+                if (value < 3) {
+
+                    ctx.fillStyle =
+                        region.name === "Frozen Highlands"
+                        ? "#d1d8ce"
+                        : "#789052";
+
+                    ctx.fillRect(x + 7, y + 9, 4, 3);
+                }
+            }
+        }
+    }
+
+    ctx.strokeStyle = "#29372d";
+    ctx.lineWidth = 7;
+
+    ctx.strokeRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+    ctx.beginPath();
+
+    ctx.moveTo(REGION_SIZE, 0);
+    ctx.lineTo(REGION_SIZE, WORLD_HEIGHT);
+
+    ctx.moveTo(0, REGION_SIZE);
+    ctx.lineTo(WORLD_WIDTH, REGION_SIZE);
+
+    ctx.stroke();
+}
+
+function drawRiver() {
+
+    ctx.fillStyle = "#315f69";
+
+    ctx.fillRect(
+        river.x,
+        river.y,
+        river.width,
+        river.height
+    );
+
+    ctx.fillStyle = "#79a5a0";
+
+    for (let i = 0; i < 20; i++) {
+
+        ctx.fillRect(
+            river.x + 15 + i * 20,
+            river.y + 30 + (i % 4) * 35,
+            12,
+            3
+        );
+    }
+}
+
+function drawDecorations() {
+
+    for (const d of decorations) {
+
+        ctx.fillStyle = "#304b32";
+
+        ctx.fillRect(
+            d.x - 8,
+            d.y - 3,
+            16,
+            12
+        );
+
+        ctx.fillStyle = "#3d613b";
+
+        ctx.fillRect(
+            d.x - 6,
+            d.y - 9,
+            12,
+            10
+        );
+    }
+}
+
+function drawResources() {
+
+    for (const node of resources) {
+
+        if (!node.active) continue;
+
+        if (node.type === "wood") {
+
+            ctx.fillStyle = "#493a2a";
+            ctx.fillRect(node.x - 9, node.y - 3, 18, 15);
+
+            ctx.fillStyle = "#31563a";
+            ctx.fillRect(node.x - 12, node.y - 15, 24, 19);
+
+            ctx.fillStyle = "#527449";
+            ctx.fillRect(node.x - 7, node.y - 21, 14, 11);
+
+        } else if (node.type === "stone") {
+
+            ctx.fillStyle = "#777d78";
+            ctx.fillRect(node.x - 10, node.y - 7, 20, 16);
+
+        } else if (node.type === "fiber") {
+
+            ctx.fillStyle = "#b5a75e";
+            ctx.fillRect(node.x - 7, node.y - 10, 4, 18);
+
+            ctx.fillStyle = "#8f9b4e";
+            ctx.fillRect(node.x + 1, node.y - 12, 4, 20);
+
+        } else {
+
+            ctx.fillStyle = "#31583a";
+            ctx.fillRect(node.x - 9, node.y - 8, 18, 16);
+
+            ctx.fillStyle = "#c64b52";
+            ctx.fillRect(node.x - 4, node.y - 5, 4, 4);
+        }
+    }
+}
+
+function drawPlayer() {
+
+    const x = player.x;
+    const y = player.y;
+
+    const bob =
+        player.walkAnimation > 0 &&
+        Math.floor(player.walkAnimation) % 2 === 0
+        ? 1 : 0;
+
+    // Bayangan
+    ctx.fillStyle = "#1c291f88";
+    ctx.fillRect(x - 9, y + 8, 18, 5);
+
+    // Badan
+    ctx.fillStyle = "#29483c";
+    ctx.fillRect(x - 7, y - 3 + bob, 14, 14);
+
+    // Kepala
+    ctx.fillStyle = "#d9aa82";
+    ctx.fillRect(x - 6, y - 10 + bob, 12, 9);
+
+    // Rambut
+    ctx.fillStyle = "#49352c";
+    ctx.fillRect(x - 7, y - 12 + bob, 14, 5);
+
+    // Kaki
+    ctx.fillStyle = "#354c73";
+    ctx.fillRect(x - 5, y + 1 + bob, 4, 8);
+    ctx.fillRect(x + 1, y + 1 + bob, 4, 8);
+}
+
+function drawWorld() {
+
+    camera.x = Math.max(
+        screenWidth / 2,
+        Math.min(WORLD_WIDTH - screenWidth / 2, player.x)
+    );
+
+    camera.y = Math.max(
+        screenHeight / 2,
+        Math.min(WORLD_HEIGHT - screenHeight / 2, player.y)
+    );
+
+    ctx.setTransform(
+        devicePixelRatio, 0,
+        0, devicePixelRatio,
+        0, 0
+    );
+
+    ctx.clearRect(0, 0, screenWidth, screenHeight);
+
+    ctx.save();
+
+    ctx.translate(
+        Math.round(screenWidth / 2 - camera.x),
+        Math.round(screenHeight / 2 - camera.y)
+    );
+
+    drawGround();
+    drawRiver();
+    drawDecorations();
+    drawResources();
+    drawPlayer();
+
+    ctx.restore();
+
+    const hour = Math.floor(dayMinutes / 60);
+
+    if (hour >= 19 || hour < 5) {
+
+        ctx.fillStyle = "rgba(8,15,35,0.38)";
+
+        ctx.fillRect(
+            0, 0,
+            screenWidth,
+            screenHeight
+        );
+    }
+}
+
+function updateClock(dt) {
+
+    dayMinutes = (dayMinutes + dt * 2) % 1440;
+
+    const hour = Math.floor(dayMinutes / 60);
+    const minute = Math.floor(dayMinutes % 60);
+
+    const phase =
+        hour >= 19 || hour < 5 ? "MALAM" :
+        hour < 11 ? "PAGI" :
+        hour < 16 ? "SIANG" : "SORE";
+
+    document.getElementById("clock").textContent =
+        String(hour).padStart(2, "0") + ":" +
+        String(minute).padStart(2, "0") +
+        " " + phase;
+
+    document.getElementById("regionName").textContent =
+        getRegion(player.x, player.y).name;
+}
+
+let previousTime = 0;
+
+function gameLoop(timestamp) {
+
+    const dt = Math.min(
+        0.05,
+        (timestamp - previousTime) / 1000 || 0
+    );
+
+    previousTime = timestamp;
+
+    if (!gameOver) {
+
+        movePlayer(dt);
+
+        updateSurvival(dt);
+
+        updateClock(dt);
+    }
+
+    drawWorld();
+
+    updateUI();
+
+    requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
+
+function saveGame() {
+
+    const saveData = {
+        version: 1,
+
+        player: {
+            x: player.x,
+            y: player.y,
+
+            health: player.health,
+            hunger: player.hunger,
+            thirst: player.thirst,
+            stamina: player.stamina,
+            temperature: player.temperature,
+
+            inventory: player.inventory
+        },
+
+        dayMinutes,
+
+        resources: resources.map(node => node.active)
+    };
+
+    try {
+
+        localStorage.setItem(
+            "wilderness_save",
+            JSON.stringify(saveData)
+        );
+
+        showMessage("Game berhasil disimpan.");
+
+    } catch (error) {
+
+        showMessage("Gagal menyimpan game.");
+    }
+}
+
+function loadGame() {
+
+    const raw = localStorage.getItem("wilderness_save");
+
+    if (!raw) {
+        showMessage("Belum ada save game.");
+        return;
+    }
+
+    try {
+
+        const data = JSON.parse(raw);
+
+        if (data.version !== 1)
+            throw new Error("Versi save tidak cocok");
+
+        Object.assign(player, data.player);
+
+        Object.assign(
+            player.inventory,
+            data.player.inventory
+        );
+
+        dayMinutes = data.dayMinutes;
+
+        data.resources.forEach((active, index) => {
+
+            if (resources[index]) {
+                resources[index].active = active;
+            }
+        });
+
+        gameOver = false;
+
+        updateUI();
+
+        showMessage("Game berhasil dimuat.");
+
+    } catch (error) {
+
+        showMessage("Data save rusak.");
+    }
+}
+
+document.addEventListener("visibilitychange", () => {
+
+    if (document.hidden) {
+        saveGame();
+    }
+});
+
+updateUI();
+</script>
+
+</body>
+</html>
